@@ -601,6 +601,8 @@ body.has-fab #app{padding-bottom:calc(var(--tab) + var(--safe) + 80px)}
 .brand-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px 8px}
 .brand-grid .pt{width:auto}
 .brand-grid .pt b.ci{width:100%;height:68px}
+.brand-grid .pt b.ci.ph{background:#fff;padding:6px 8px;box-shadow:inset 0 0 0 1px var(--line)} /* v144: эмблема целиком */
+.brand-grid .pt b.ci.ph img{object-fit:contain!important;width:96px;height:56px;max-width:100%}
 .wiz-sum{display:flex;gap:12px;align-items:center}
 .wiz-sum img{width:72px;height:72px;border-radius:10px;object-fit:cover}
 .wiz-sum b{display:block;font-size:15px}
@@ -2004,6 +2006,9 @@ const ATTRT = {
   w1:["Фото и название","Surat we ady","Photos & title"], w2:["Категория","Kategoriýa","Category"], w3:["Где находится","Nirede","Location"],
   w4:["Подробности","Jikme-jiklikler","Details"], w5:["Цена и контакт","Baha we habarlaşmak","Price & contact"],
   w_ai:["ИИ определит категорию по фото","Emeli aň suratdan kategoriýany kesgitlär","AI will detect the category from the photo"],
+  locWhere:["Где вы продаёте?","Nirede satýarsyňyz?","Where do you sell?"], locMall:["Выбрать ТЦ или рынок","Söwda merkezini ýa-da bazary saýlaň","Choose a mall or market"],
+  locDist:["Выбрать район","Etraby saýlaň","Choose a district"], locMallSub:["Если продаёте в торговом центре или на рынке","Söwda merkezinde ýa-da bazarda satýan bolsaňyz","If you sell in a mall or market"],
+  locDistSub:["Если вы не в ТЦ и не на рынке","Söwda merkezinde we bazarda däl bolsaňyz","If you are not in a mall or market"],
   w_pickSelf:["Выбрать категорию самостоятельно","Kategoriýany özüm saýlaýaryn","Choose the category myself"],
   w_aiFound:["ИИ определил: {c}","Emeli aň kesgitledi: {c}","AI detected: {c}"], w_change:["изменить","üýtget","change"],
   w_pickCat:["Выберите категорию","Kategoriýany saýlaň","Choose a category"], w_pickSub:["Выберите раздел","Bölümi saýlaň","Choose a section"],
@@ -2727,7 +2732,7 @@ const Mock = (() => {
 // Пока пусто — сайт работает в ДЕМО-режиме с примерами товаров.
 const API_URL = "https://script.google.com/macros/s/AKfycbzE_x0tb5oQer_5hM41pVzWz0jUbtDN3jem04JUckEBTNhcsVAWOy0zlwo_c2vzWGQP/exec";
 const APP_NAME = "TM Bazar";
-const APP_VER = "143";   // номер версии — виден внизу профиля
+const APP_VER = "144";   // номер версии — виден внизу профиля
 
 /* ===== v117: ФИЛЬТР ЗАПРЕЩЁННЫХ СЛОВ =====
    Если в названии или описании есть слово из списка — объявление не публикуется сразу,
@@ -6177,7 +6182,7 @@ async function viewSell(editId){
   const origMain = shots[0] && shots[0].id;
   let mainVec = null, aiGuess = null;
   const STEPS = 5;
-  let step = 1, maxStep = editId ? STEPS : 1, distOther = false, mallOther = false;
+  let step = 1, maxStep = editId ? STEPS : 1, distOther = false, mallOther = false, locMode = "", locJump = false; // v144: locMode — «mall» / «dist»
 
   // --- общие элементы ---
   const picker = h("input",{type:"file",accept:"image/*",multiple:true,hidden:true});
@@ -6436,7 +6441,7 @@ async function viewSell(editId){
     nextBtn.onclick = () => { if (!prod.city) return fail(t("w_pickVel")); goStep(4); };
     if (!prod.city){
       return [h("div",{class:"box"}, h("h3",{text:t("w_pickVel")}),
-        ...CITIES.map(c => rowItem(h("b",{class:"ci txt",text:"📍"}), c, (DISTRICTS[c]||[]).slice(0,3).join(", ")+"…", ()=>{ prod.city = c; prod.place = ""; distOther = false; render(); })))];
+        ...CITIES.map(c => rowItem(h("b",{class:"ci txt",text:"📍"}), c, (DISTRICTS[c]||[]).slice(0,3).join(", ")+"…", ()=>{ prod.city = c; prod.place = ""; distOther = false; locMode = ""; render(); })))];
     }
     const list = DISTRICTS[prod.city] || [];
     const other = h("input",{class:"inp",maxlength:"40",placeholder:prod.cat === "realty" ? t("placeRealtyPh") : t("placePh"),value:list.includes(prod.place) ? "" : prod.place||""});
@@ -6453,19 +6458,28 @@ async function viewSell(editId){
         rowItem(h("b",{class:"ci txt",text:"🏬"}), m, "", ()=>{ prod.attrs.mall = m; prod.place = ""; goStep(4); }, cur === m)));
     };
     mq.oninput = drawM; drawM();
-    return [h("div",{class:"box"},
-      h("div",{class:"crumbs"}, h("button",{class:"crumb",onclick:()=>{ prod.city = ""; prod.place = ""; delete prod.attrs.mall; render(); }}, "📍 "+prod.city), h("small",{class:"swipe",text:t("w_change")})),
-      h("h3",{text:"🏬 "+t("mallPick")}), h("p",{class:"hint",style:{marginTop:"-4px"},text:t("mallPickSub")}),
+    // v144: сначала выбор — ТЦ/рынок или район; список открывается по нажатию
+    if (!locMode) locMode = prod.attrs.mall ? "mall" : prod.place ? "dist" : "";
+    const pickBox = h("div",{class:"box"},
+      h("div",{class:"crumbs"}, h("button",{class:"crumb",onclick:()=>{ prod.city = ""; prod.place = ""; delete prod.attrs.mall; locMode = ""; render(); }}, "📍 "+prod.city), h("small",{class:"swipe",text:t("w_change")})),
+      h("h3",{text:t("locWhere")}),
+      rowItem(h("b",{class:"ci txt",text:"🏬"}), t("locMall"), cur || t("locMallSub"), ()=>{ locMode = locMode === "mall" ? "" : "mall"; locJump = true; render(); }, locMode === "mall"),
+      rowItem(h("b",{class:"ci txt",text:"🏘"}), t("locDist"), prod.place || t("locDistSub"), ()=>{ locMode = locMode === "dist" ? "" : "dist"; locJump = true; render(); }, locMode === "dist"));
+    const mallBox = h("div",{class:"box"},
+      h("h3",{text:"🏬 "+t("mallPick")}),
       malls.length > 6 ? mq : null, mList,
       rowItem(h("b",{class:"ci txt",text:"✏️"}), t("mallOther"), "", ()=>{ mallOther = true; render(); setTimeout(() => mOther.focus(), 50); }, mallOther || (cur && !malls.includes(cur))),
       mallOther || (cur && !malls.includes(cur)) ? h("div",{style:{margin:"8px 0"}}, mOther,
         h("button",{class:"btn block",style:{marginTop:"8px"},text:t("w_continue"),onclick:()=>{ prod.attrs.mall = mOther.value.trim(); if (prod.attrs.mall) goStep(4); }})) : null,
-      cur ? rowItem(h("b",{class:"ci txt",text:"✕"}), t("mallNone"), "", ()=>{ delete prod.attrs.mall; mallOther = false; render(); }) : null),
-      h("div",{class:"box"},
-      h("h3",{text:t("w_pickDist")}), h("p",{class:"hint",style:{marginTop:"-4px"},text:t("distSub")}),
+      cur ? rowItem(h("b",{class:"ci txt",text:"✕"}), t("mallNone"), "", ()=>{ delete prod.attrs.mall; mallOther = false; render(); }) : null);
+    const distBox = h("div",{class:"box"},
+      h("h3",{text:t("w_pickDist")}),
       ...list.map(d => rowItem(h("b",{class:"ci txt",text:"🏘"}), d, "", ()=>{ prod.place = d; delete prod.attrs.mall; goStep(4); }, prod.place === d)),
       rowItem(h("b",{class:"ci txt",text:"✏️"}), t("w_otherDist"), "", ()=>{ distOther = true; render(); setTimeout(() => other.focus(), 50); }, distOther),
-      distOther || (prod.place && !list.includes(prod.place)) ? h("div",{style:{marginTop:"10px"}}, other) : null)];
+      distOther || (prod.place && !list.includes(prod.place)) ? h("div",{style:{marginTop:"10px"}}, other) : null);
+    if (locJump && locMode){ const bx = locMode === "mall" ? mallBox : distBox; setTimeout(() => bx.scrollIntoView({behavior:"smooth", block:"start"}), 60); }
+    locJump = false;
+    return [pickBox, locMode === "mall" ? mallBox : null, locMode === "dist" ? distBox : null];
   }
   function step4(){
     nextBtn.textContent = t("w_continue");
