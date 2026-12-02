@@ -1776,7 +1776,7 @@ const FIELDS = {
   ],
   electronics: [
     {k:"brand", type:"sel", raw:true, req:true, filter:"main", opts:(s) => (ELEC_BRANDS[s] || PHONE_BRANDS).concat(["other"]), when:(s) => PHONE_SUB(s)},
-    {k:"brand", type:"sel", raw:true, filter:"main", opts:(s) => (ELEC_BRANDS[s] || []).concat(["other"]), when:(s) => !PHONE_SUB(s) && !!ELEC_BRANDS[s]},
+    {k:"brand", type:"sel", raw:true, req:true, filter:"main", opts:(s) => (ELEC_BRANDS[s] || []).concat(["other"]), when:(s) => !PHONE_SUB(s) && !!ELEC_BRANDS[s]}, // v145: марка с эмблемами для всей электроники
     {k:"brandt", type:"text", max:30, when:(s) => !ELEC_BRANDS[s]},
     {k:"brandt", type:"text", max:30, labelKey:"brandOwn", when:(s, a) => !!ELEC_BRANDS[s] && a.brand === "other"}, // v141: своя марка
     {k:"model", type:"text", max:40, filter:"more", list:(s, a) => PHONE_MODELS[a.brand] || [], when:(s) => s === "mobiles" || s === "tablets" || s === "smartwatches"},
@@ -2732,7 +2732,7 @@ const Mock = (() => {
 // Пока пусто — сайт работает в ДЕМО-режиме с примерами товаров.
 const API_URL = "https://script.google.com/macros/s/AKfycbzE_x0tb5oQer_5hM41pVzWz0jUbtDN3jem04JUckEBTNhcsVAWOy0zlwo_c2vzWGQP/exec";
 const APP_NAME = "TM Bazar";
-const APP_VER = "144";   // номер версии — виден внизу профиля
+const APP_VER = "145";   // номер версии — виден внизу профиля
 
 /* ===== v117: ФИЛЬТР ЗАПРЕЩЁННЫХ СЛОВ =====
    Если в названии или описании есть слово из списка — объявление не публикуется сразу,
