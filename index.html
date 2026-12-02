@@ -2732,7 +2732,7 @@ const Mock = (() => {
 // Пока пусто — сайт работает в ДЕМО-режиме с примерами товаров.
 const API_URL = "https://script.google.com/macros/s/AKfycbzE_x0tb5oQer_5hM41pVzWz0jUbtDN3jem04JUckEBTNhcsVAWOy0zlwo_c2vzWGQP/exec";
 const APP_NAME = "TM Bazar";
-const APP_VER = "145";   // номер версии — виден внизу профиля
+const APP_VER = "146";   // номер версии — виден внизу профиля
 
 /* ===== v117: ФИЛЬТР ЗАПРЕЩЁННЫХ СЛОВ =====
    Если в названии или описании есть слово из списка — объявление не публикуется сразу,
@@ -2819,6 +2819,7 @@ const CITIES = ["Aşgabat","Ahal","Mary","Daşoguz","Türkmenabat","Türkmenbaş
 const ADMIN_PHONE = "64389009";
 const PAGE = 24;
 const MAX_PHOTOS = 10;
+const NO_MALL = {realty:1, jobs:1, services:1, animals:1, free:1}; // v146: где ТЦ/рынок не спрашиваем
 const NO_COND = {realty:1, services:1, animals:1, food:1};
 
 /* ===== МЕЛОЧИ ===== */
@@ -6458,6 +6459,9 @@ async function viewSell(editId){
         rowItem(h("b",{class:"ci txt",text:"🏬"}), m, "", ()=>{ prod.attrs.mall = m; prod.place = ""; goStep(4); }, cur === m)));
     };
     mq.oninput = drawM; drawM();
+    // v146: квартиры, машины, работа, услуги, животные, «даром» — ТЦ не спрашиваем, сразу район
+    const noMall = NO_MALL[prod.cat] || (prod.cat === "auto" && !!VEHICLE_SUBS[prod.sub]);
+    if (noMall){ delete prod.attrs.mall; locMode = "dist"; }
     // v144: сначала выбор — ТЦ/рынок или район; список открывается по нажатию
     if (!locMode) locMode = prod.attrs.mall ? "mall" : prod.place ? "dist" : "";
     const pickBox = h("div",{class:"box"},
@@ -6479,6 +6483,10 @@ async function viewSell(editId){
       distOther || (prod.place && !list.includes(prod.place)) ? h("div",{style:{marginTop:"10px"}}, other) : null);
     if (locJump && locMode){ const bx = locMode === "mall" ? mallBox : distBox; setTimeout(() => bx.scrollIntoView({behavior:"smooth", block:"start"}), 60); }
     locJump = false;
+    if (noMall){
+      distBox.prepend(h("div",{class:"crumbs"}, h("button",{class:"crumb",onclick:()=>{ prod.city = ""; prod.place = ""; locMode = ""; render(); }}, "📍 "+prod.city), h("small",{class:"swipe",text:t("w_change")})));
+      return [distBox];
+    }
     return [pickBox, locMode === "mall" ? mallBox : null, locMode === "dist" ? distBox : null];
   }
   function step4(){
