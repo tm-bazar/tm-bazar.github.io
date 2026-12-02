@@ -1685,7 +1685,7 @@ const CAR_MODELS = {
 };
 const PHONE_BRANDS = ["Apple","Samsung","Xiaomi","Redmi","POCO","Huawei","Honor","Realme","OPPO","Vivo","Tecno","Infinix","itel","Nokia","Google","OnePlus","Motorola","ZTE","Umidigi","Oukitel","Blackview","Sony","Nothing","LG","Lenovo","Asus","Meizu","HTC","Nubia","Black Shark","BlackBerry","CAT","Sharp","Kyocera","Panasonic","Fujitsu","Hisense","Razer","Coolpad","Gionee","Wiko","Archos","Micromax","Lava","Karbonn","Essential","Palm"];
 // v136: эмблемы телефонов и электроники (brands/el-*.webp)
-const ELEC_LOGO = {Apple:"apple",Samsung:"samsung",Google:"google",Xiaomi:"mi",Huawei:"huawei",OPPO:"oppo",Vivo:"vivo",OnePlus:"oneplus",Motorola:"motorola",Nokia:"nokia",Sony:"sony",LG:"lg",Honor:"honor",Realme:"realme",Asus:"asus",ZTE:"zte",Lenovo:"lenovo",Meizu:"meizu","Black Shark":"blackshark",Nubia:"nubia",Infinix:"infinix",Tecno:"tecno",itel:"itel",Sharp:"sharp",HTC:"htc",Hisense:"hisense",Panasonic:"panasonic",Fujitsu:"fujitsu",HP:"hp",Dell:"dell",Acer:"acer",MSI:"msi",Microsoft:"microsoft",Gigabyte:"gigabyte",Razer:"razer",Toshiba:"toshiba",CAT:"cat",Redmi:"redmi",POCO:"poco",Umidigi:"umidigi",Oukitel:"oukitel",Blackview:"blackview",Nothing:"nothing",BlackBerry:"blackberry",Micromax:"micromax",Lava:"lava",Karbonn:"karbonn",Wiko:"wiko",Archos:"archos",Essential:"essential",Palm:"palm"};
+const ELEC_LOGO = {Apple:"apple",Samsung:"samsung",Google:"google",Xiaomi:"mi",Huawei:"huawei",OPPO:"oppo",Vivo:"vivo",OnePlus:"oneplus",Motorola:"motorola",Nokia:"nokia",Sony:"sony",LG:"lg",Honor:"honor",Realme:"realme",Asus:"asus",ZTE:"zte",Lenovo:"lenovo",Meizu:"meizu","Black Shark":"blackshark",Nubia:"nubia",Infinix:"infinix",Tecno:"tecno",itel:"itel",Sharp:"sharp",HTC:"htc",Hisense:"hisense",Panasonic:"panasonic",Fujitsu:"fujitsu","TCL":"tcl","Philips":"philips","Haier":"haier","Shivaki":"shivaki","Skyworth":"skyworth","Hofmann":"hofmann","Nintendo":"nintendo","Valve":"valve","JBL":"jbl","Marshall":"marshall","Harman Kardon":"harmankardon","Bose":"bose","Anker":"anker","Edifier":"edifier","Sven":"sven","Canon":"canon","Epson":"epson","Brother":"brother","Xerox":"xerox","Pantum":"pantum","Ricoh":"ricoh","Nikon":"nikon","Fujifilm":"fujifilm","GoPro":"gopro","DJI":"dji","Olympus":"olympus","Leica":"leica","Hikvision":"hikvision","TP-Link":"tplink","Uniview":"uniview","Tiandy":"tiandy","APC":"apc","Eaton":"eaton","Powercom":"powercom","Ippon":"ippon","CyberPower":"cyberpower","Legrand":"legrand","Tuncmatik":"tuncmatik","Keenetic":"keenetic","MikroTik":"mikrotik","Tenda":"tenda","D-Link":"dlink","Cisco":"cisco",HP:"hp",Dell:"dell",Acer:"acer",MSI:"msi",Microsoft:"microsoft",Gigabyte:"gigabyte",Razer:"razer",Toshiba:"toshiba",CAT:"cat",Redmi:"redmi",POCO:"poco",Umidigi:"umidigi",Oukitel:"oukitel",Blackview:"blackview",Nothing:"nothing",BlackBerry:"blackberry",Micromax:"micromax",Lava:"lava",Karbonn:"karbonn",Wiko:"wiko",Archos:"archos",Essential:"essential",Palm:"palm"};
 const elecLogo = (b, el) => (el || !BRAND_LOGO[b]) && ELEC_LOGO[b] ? "brands/el-" + ELEC_LOGO[b] + ".webp" : "";
 // v133: марки для остальной электроники — у покупателя сверху полоса с эмблемами
 const WATCH_BRANDS = ["Apple","Samsung","Xiaomi","Huawei","Honor","Amazfit","Garmin","Realme","OPPO","Google","OnePlus","Haylou","Mibro","Zeblaze"];
@@ -1776,6 +1776,7 @@ const FIELDS = {
     {k:"brand", type:"sel", raw:true, req:true, filter:"main", opts:(s) => (ELEC_BRANDS[s] || PHONE_BRANDS).concat(["other"]), when:(s) => PHONE_SUB(s)},
     {k:"brand", type:"sel", raw:true, filter:"main", opts:(s) => (ELEC_BRANDS[s] || []).concat(["other"]), when:(s) => !PHONE_SUB(s) && !!ELEC_BRANDS[s]},
     {k:"brandt", type:"text", max:30, when:(s) => !ELEC_BRANDS[s]},
+    {k:"brandt", type:"text", max:30, labelKey:"brandOwn", when:(s, a) => !!ELEC_BRANDS[s] && a.brand === "other"}, // v141: своя марка
     {k:"model", type:"text", max:40, filter:"more", list:(s, a) => PHONE_MODELS[a.brand] || [], when:(s) => s === "mobiles" || s === "tablets" || s === "smartwatches"},
     {k:"color", type:"sel", filter:"more", opts:COLORS, when:(s) => s === "mobiles" || s === "tablets" || s === "smartwatches" || s === "computers"},
     {k:"memory", type:"sel", raw:true, filter:"more", unit:"GB", opts:["8","16","32","64","128","256","512","1024"], when:(s) => s === "mobiles" || s === "tablets"},
@@ -1851,7 +1852,7 @@ function priceSuffix(p){
 function cardLine(p){
   const a = p.attrs || {}, out = [];
   if (p.cat === "auto" && VEHICLE_SUBS[p.sub]){
-    if (a.brand) out.push(brandName(a.brand) + (a.model ? " " + a.model : ""));
+    if (a.brand) out.push(brandOf(a) + (a.model ? " " + a.model : ""));
     if (a.year) out.push(a.year);
     if (a.km) out.push(fmt(a.km) + " km");
   } else if (p.cat === "realty"){
@@ -1860,17 +1861,18 @@ function cardLine(p){
     if (a.area) out.push(fmt(a.area) + " m²");
     if (a.floor) out.push(a.floors ? a.floor + "/" + a.floors + " " + t("floorShort") : a.floor + " " + t("floorShort"));
   } else if (p.cat === "electronics" && a.brand){
-    if (a.brand) out.push(brandName(a.brand) + (a.model ? " " + a.model : ""));
+    if (a.brand) out.push(brandOf(a) + (a.model ? " " + a.model : ""));
     if (a.memory) out.push(a.memory + " GB");
   } else if (Array.isArray(a.size) && a.size.length){
     out.push(t("f_size") + ": " + a.size.slice(0, 6).join(", ") + (a.size.length > 6 ? "…" : ""));
   } else if (a.probe || a.weight){
     if (a.probe) out.push(a.probe); if (a.weight) out.push(fmt(a.weight) + " g");
-  } else if (a.brand) out.push(brandName(a.brand));
+  } else if (a.brand) out.push(brandOf(a));
   return out.join(" · ");
 }
 function subName(k){ return t("sub_"+k); }
 function brandName(b){ return b === "other" ? t("o_other") : b; }
+const brandOf = a => a.brand === "other" && a.brandt ? a.brandt : brandName(a.brand); // v141
 function carLine(p){ return cardLine(p); }
 
 /* ---- переводы [ru, tm, en] ---- */
@@ -1965,7 +1967,7 @@ const ATTRT = {
   // поля
   f_size:["Размеры в наличии","Bar ölçegler","Sizes available"], sizeHint:["можно выбрать несколько","birnäçesini saýlap bolýar","you can pick several"],
   f_brandt:["Бренд","Brend","Brand"], f_age:["Возраст","Ýaşy","Age"], f_gender:["Для кого","Kim üçin","For"],
-  f_brand:["Марка","Marka","Make"], brandFor:["Для какой машины (марка)","Haýsy maşyn üçin (marka)","For which car (make)"],
+  f_brand:["Марка","Marka","Make"], brandOwn:["Напишите марку (нет в списке)","Markany ýazyň (sanawda ýok)","Type the brand (not in the list)"], brandFor:["Для какой машины (марка)","Haýsy maşyn üçin (marka)","For which car (make)"],
   f_model:["Модель","Model","Model"], f_memory:["Память","Ýat","Storage"], f_ram:["Оперативная память","Operatiw ýat","RAM"],
   f_screen:["Экран, дюймов","Ekran, dýuým","Screen, inches"], f_screensz:["Диагональ экрана","Ekranyň diagonaly","Screen size"],
   f_camera:["Основная камера","Esasy kamera","Main camera"], f_frontcam:["Фронтальная камера","Öňki kamera","Front camera"],
@@ -2725,7 +2727,7 @@ const Mock = (() => {
 // Пока пусто — сайт работает в ДЕМО-режиме с примерами товаров.
 const API_URL = "https://script.google.com/macros/s/AKfycbzE_x0tb5oQer_5hM41pVzWz0jUbtDN3jem04JUckEBTNhcsVAWOy0zlwo_c2vzWGQP/exec";
 const APP_NAME = "TM Bazar";
-const APP_VER = "140";   // номер версии — виден внизу профиля
+const APP_VER = "141";   // номер версии — виден внизу профиля
 
 /* ===== v117: ФИЛЬТР ЗАПРЕЩЁННЫХ СЛОВ =====
    Если в названии или описании есть слово из списка — объявление не публикуется сразу,
@@ -4962,7 +4964,7 @@ function viewBrowse(catId, listMode){
     // сначала марки, у которых есть объявления (больше — левее), потом остальные по списку
     const list = [...new Set(opts.concat(Object.keys(counts).filter(b => b !== "other")))]
       .sort((x, y) => (counts[y] || 0) - (counts[x] || 0) || opts.indexOf(x) - opts.indexOf(y));
-    if (counts.other) list.push("other");
+    list.push("other"); // v141: «Другое» всегда есть
     const cur = st.f.brand || "";
     const total = Object.values(counts).reduce((a, n) => a + n, 0);
     const tile = (b, logo, name, n) => h("button",{type:"button",class:"bs"+(cur===b?" on":"")+(b && !n ? " zero" : ""),onclick:()=>{
@@ -5315,7 +5317,7 @@ function reportSheet(p){
 
 function specsBox(p){
   const a = p.attrs || {};
-  const rows = fieldsFor(p.cat, p.sub, a).map(f => [fieldLabel(f), attrText(f, a[f.k])]).filter(r => r[1]);
+  const rows = fieldsFor(p.cat, p.sub, a).filter(f => !(f.k === "brand" && a.brand === "other" && a.brandt)).map(f => [f.labelKey === "brandOwn" ? t("f_brand") : fieldLabel(f), attrText(f, a[f.k])]).filter(r => r[1]);
   if (!rows.length) return null;
   return h("div",{class:"box"}, h("h3",{text:t("specs")}),
     h("dl",{class:"specs"}, ...rows.flatMap(([k,v]) => [h("dt",{text:k}), h("dd",{text:v})])));
