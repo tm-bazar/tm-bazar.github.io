@@ -2725,7 +2725,7 @@ const Mock = (() => {
 // Пока пусто — сайт работает в ДЕМО-режиме с примерами товаров.
 const API_URL = "https://script.google.com/macros/s/AKfycbzE_x0tb5oQer_5hM41pVzWz0jUbtDN3jem04JUckEBTNhcsVAWOy0zlwo_c2vzWGQP/exec";
 const APP_NAME = "TM Bazar";
-const APP_VER = "137";   // номер версии — виден внизу профиля
+const APP_VER = "138";   // номер версии — виден внизу профиля
 
 /* ===== v117: ФИЛЬТР ЗАПРЕЩЁННЫХ СЛОВ =====
    Если в названии или описании есть слово из списка — объявление не публикуется сразу,
@@ -4970,7 +4970,10 @@ function viewBrowse(catId, listMode){
         delete st.f.model; draw(); window.scrollTo({top: 0}); }},
       logo, h("span",{text:name}), h("small",{text:String(n || 0)}));
     const allLogo = h("span",{class:"mk-logo mono"}, h("b",{html:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>'}));
-    brandBox.replaceChildren(tile("", allLogo, t("anyMake"), total), ...list.map(b => tile(b, makeLogo(b, true), brandName(b), counts[b])));
+    // v138: «Все марки» — мозаика из 4 эмблем первых марок
+    const four = opts.filter(b => b !== "Redmi" && b !== "POCO").map(b => (S.tiles && S.tiles["brand:"+b]) || elecLogo(b, true) || (BRAND_LOGO[b] ? "brands/" + BRAND_LOGO[b] + ".webp" : "")).filter(Boolean).slice(0, 4);
+    const anyL = four.length === 4 ? h("span",{class:"mk-logo mos"}, ...four.map(src => h("img",{src,alt:"",loading:"lazy"}))) : allLogo;
+    brandBox.replaceChildren(tile("", anyL, t("anyMake"), total), ...list.map(b => tile(b, makeLogo(b, true), brandName(b), counts[b])));
     const on = brandBox.querySelector(".bs.on");
     if (on) requestAnimationFrame(() => { brandBox.scrollLeft = on.offsetLeft - brandBox.clientWidth / 2 + on.clientWidth / 2; });
   };
