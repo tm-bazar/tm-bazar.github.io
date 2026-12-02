@@ -1683,7 +1683,10 @@ const CAR_MODELS = {
   "Land Rover":["Range Rover","Range Rover Sport","Defender","Discovery"],
   "Jeep":["Grand Cherokee","Wrangler","Cherokee","Compass"]
 };
-const PHONE_BRANDS = ["Apple","Samsung","Xiaomi","Redmi","POCO","Huawei","Honor","Realme","OPPO","Vivo","Tecno","Infinix","itel","Nokia","Google","OnePlus","Motorola","ZTE","Umidigi","Oukitel","Blackview","Sony","Nothing"];
+const PHONE_BRANDS = ["Apple","Samsung","Xiaomi","Redmi","POCO","Huawei","Honor","Realme","OPPO","Vivo","Tecno","Infinix","itel","Nokia","Google","OnePlus","Motorola","ZTE","Umidigi","Oukitel","Blackview","Sony","Nothing","LG","Lenovo","Asus","Meizu","HTC","Nubia","Black Shark","BlackBerry","CAT","Sharp","Kyocera","Panasonic","Fujitsu","Hisense","Razer","Coolpad","Gionee","Wiko","Archos","Micromax","Lava","Karbonn","Essential","Palm"];
+// v136: эмблемы телефонов и электроники (brands/el-*.webp)
+const ELEC_LOGO = {Apple:"apple",Samsung:"samsung",Google:"google",Xiaomi:"mi",Huawei:"huawei",OPPO:"oppo",Vivo:"vivo",OnePlus:"oneplus",Motorola:"motorola",Nokia:"nokia",Sony:"sony",LG:"lg",Honor:"honor",Realme:"realme",Asus:"asus",ZTE:"zte",Lenovo:"lenovo",Meizu:"meizu","Black Shark":"blackshark",Nubia:"nubia",Infinix:"infinix",Tecno:"tecno",itel:"itel",Sharp:"sharp",Kyocera:"kyocera",HTC:"htc",Hisense:"hisense",Panasonic:"panasonic",Fujitsu:"fujitsu",CAT:"cat",Razer:"razer",BlackBerry:"blackberry",Micromax:"micromax",Lava:"lava",Karbonn:"karbonn",Gionee:"gionee",Coolpad:"coolpad",Wiko:"wiko",Archos:"archos",Essential:"essential",Palm:"palm"};
+const elecLogo = (b, el) => (el || !BRAND_LOGO[b]) && ELEC_LOGO[b] ? "brands/el-" + ELEC_LOGO[b] + ".webp" : "";
 // v133: марки для остальной электроники — у покупателя сверху полоса с эмблемами
 const WATCH_BRANDS = ["Apple","Samsung","Xiaomi","Huawei","Honor","Amazfit","Garmin","Realme","OPPO","Google","OnePlus","Haylou","Mibro","Zeblaze"];
 const ELEC_BRANDS = {
@@ -2722,7 +2725,7 @@ const Mock = (() => {
 // Пока пусто — сайт работает в ДЕМО-режиме с примерами товаров.
 const API_URL = "https://script.google.com/macros/s/AKfycbzE_x0tb5oQer_5hM41pVzWz0jUbtDN3jem04JUckEBTNhcsVAWOy0zlwo_c2vzWGQP/exec";
 const APP_NAME = "TM Bazar";
-const APP_VER = "135";   // номер версии — виден внизу профиля
+const APP_VER = "136";   // номер версии — виден внизу профиля
 
 /* ===== v117: ФИЛЬТР ЗАПРЕЩЁННЫХ СЛОВ =====
    Если в названии или описании есть слово из списка — объявление не публикуется сразу,
@@ -3497,6 +3500,7 @@ function tilePhoto(key){
   if (key === "cat:all") return "icons/logo.webp"; // «Все товары» — всегда логотип
   if (key.startsWith("cat:") && CAT_PHOTO[key.slice(4)]) return "cats/" + key.slice(4) + ".jpg" + (CAT_PHOTO[key.slice(4)] > 1 ? "?v=" + CAT_PHOTO[key.slice(4)] : "");
   if (key.startsWith("sub:") && SUB_PHOTO[key.slice(4)]) return "subs/" + key.slice(4).replace(":", "-") + ".jpg" + (SUB_PHOTO[key.slice(4)] > 1 ? "?v=" + SUB_PHOTO[key.slice(4)] : "");
+  if (key.startsWith("brand:") && elecLogo(key.slice(6))) return elecLogo(key.slice(6));
   if (key.startsWith("brand:") && BRAND_LOGO[key.slice(6)]) return "brands/" + BRAND_LOGO[key.slice(6)] + ".webp";
   const [kind, a, b] = key.split(":");
   let p = null;
@@ -3528,10 +3532,10 @@ function photoTile(key, label, on, onclick, count, iconId){
 }
 
 /* ===== СПИСОК МАРОК (сверху вниз, крупные эмблемы, серебристая шапка) ===== */
-function makeLogo(b){
+function makeLogo(b, el){
   if (b === "other") return h("span",{class:"mk-logo",style:{background:"#f1f2f4",color:"#59636e"},
     html:'<svg viewBox="0 0 48 48" width="30" height="30" fill="currentColor"><circle cx="12" cy="24" r="4.5"/><circle cx="24" cy="24" r="4.5"/><circle cx="36" cy="24" r="4.5"/></svg>'});
-  const src = (S.tiles && S.tiles["brand:"+b]) || (BRAND_LOGO[b] ? "brands/" + BRAND_LOGO[b] + ".webp" : "");
+  const src = (S.tiles && S.tiles["brand:"+b]) || elecLogo(b, el) || (BRAND_LOGO[b] ? "brands/" + BRAND_LOGO[b] + ".webp" : "");
   if (src) return h("span",{class:"mk-logo"}, h("img",{src,alt:b,loading:"lazy"}));
   const ini = b.replace(/[^A-Za-zА-Яа-яЁё0-9 ]/g," ").trim().split(/\s+/).map(w => w[0]).join("").slice(0,2).toUpperCase() || b.slice(0,2);
   return h("span",{class:"mk-logo mono"}, h("b",{text:ini}));
@@ -4966,7 +4970,7 @@ function viewBrowse(catId, listMode){
         delete st.f.model; draw(); window.scrollTo({top: 0}); }},
       logo, h("span",{text:name}), h("small",{text:String(n || 0)}));
     const allLogo = h("span",{class:"mk-logo mono"}, h("b",{html:'<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>'}));
-    brandBox.replaceChildren(tile("", allLogo, t("anyMake"), total), ...list.map(b => tile(b, makeLogo(b), brandName(b), counts[b])));
+    brandBox.replaceChildren(tile("", allLogo, t("anyMake"), total), ...list.map(b => tile(b, makeLogo(b, true), brandName(b), counts[b])));
     const on = brandBox.querySelector(".bs.on");
     if (on) requestAnimationFrame(() => { brandBox.scrollLeft = on.offsetLeft - brandBox.clientWidth / 2 + on.clientWidth / 2; });
   };
